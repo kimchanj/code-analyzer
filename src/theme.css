@@ -987,3 +987,15 @@ pre .refmark:hover {
     display: none;
   }
 }
+header {
+  overflow-x: auto;
+}
+header button {
+  flex-shrink: 0;
+}
+#exportProject,
+#importProject {
+  border: 1px solid #354353;
+  color: #a7d9f7;
+  padding: 0 8px;
+}

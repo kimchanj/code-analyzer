@@ -1309,6 +1309,9 @@ $("load").onclick = () => $("picker").click();
 $("picker").onchange = async function () {
   let batch = [...this.files];
   this.value = "";
+  await analyzeFiles(batch);
+};
+async function analyzeFiles(batch, imported) {
   if (!batch.length) return;
   let btn = $("load");
   btn.disabled = true;
@@ -1484,14 +1487,14 @@ $("picker").onchange = async function () {
     } catch {
       record.failed = true;
     }
-    mount(record, false);
+    mount(record, false, imported);
   } catch (e) {
     alert(e.message);
   } finally {
     btn.disabled = false;
     btn.querySelector("span").textContent = "폴더 열기";
   }
-};
+}
 
 const layout = document.querySelector("main"),
   body = document.body;
@@ -1638,6 +1641,7 @@ function saveView() {
     document.querySelector("footer").textContent =
       "브라우저 저장 공간을 확인하세요. 탐색 상태 저장 실패";
   }
+  return state;
 }
 function schedule() {
   clearTimeout(timer);
@@ -1649,7 +1653,7 @@ addEventListener("pagehide", saveView);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveView();
 });
-function resume(fallback) {
+function resume(fallback, incoming) {
   tabs = [];
   definitions = null;
   matching.clear();
@@ -1663,6 +1667,7 @@ function resume(fallback) {
         localStorage.getItem("atlas.view.v3." + key),
     );
   } catch {}
+  if (incoming) v = incoming;
   let target = v && paths.includes(v.cur) ? v.cur : fallback;
   go(target, false, false, true);
   if (v && target === v.cur) {
@@ -1762,7 +1767,11 @@ async function clearRecent() {
     alert("저장본 삭제에 실패했습니다.");
   }
 }
-function mount({ next, refs, memo, parsed, excluded, time, failed }, cached) {
+function mount(
+  { next, refs, memo, parsed, excluded, time, failed },
+  cached,
+  imported,
+) {
   ready = false;
   let names = Object.keys(next);
   custom = true;
@@ -1818,7 +1827,7 @@ function mount({ next, refs, memo, parsed, excluded, time, failed }, cached) {
           new Date(time).toLocaleString() +
           " · 폴더 열기로 갱신  |  "
         : "") + document.querySelector("footer").textContent;
-  resume(root);
+  resume(root, transferView(imported, names));
 }
 async function boot() {
   $("load").disabled = true;
@@ -1835,3 +1844,146 @@ async function boot() {
   }
 }
 boot();
+
+function transferView(v, names) {
+  const safe = new Set(names);
+  for (const p of names) {
+    let d = parent(p);
+    while (d) {
+      safe.add(d);
+      d = parent(d);
+    }
+  }
+  const num = (x) =>
+    Number.isFinite(x) ? Math.max(-1e7, Math.min(x, 1e7)) : 0;
+  const tab = (x) =>
+    x && names.includes(x.p)
+      ? {
+          p: x.p,
+          l: Math.max(1, Math.trunc(num(x.l))),
+          top: num(x.top),
+          left: num(x.left),
+          target: safe.has(x.target) ? x.target : null,
+          key: x.key === "source" ? "source" : "def:" + x.p + ":" + num(x.l),
+        }
+      : null;
+  if (!safe.has(v?.cur)) return null;
+  return {
+    cur: v.cur,
+    mode: v.mode === 1 ? 1 : 0,
+    z: Math.min(2.5, Math.max(0.45, num(v.z))),
+    open: Array.isArray(v.open) ? v.open.filter((x) => safe.has(x)) : [],
+    pos: [num(v.pos?.[0]), num(v.pos?.[1])],
+    treeTop: num(v.treeTop),
+    infoTop: num(v.infoTop),
+    source: {
+      pinned: !!v.source?.pinned,
+      reading: !!v.source?.reading,
+      wrap: v.source?.wrap !== false,
+      file: tab(v.source?.file),
+      tabs: Array.isArray(v.source?.tabs)
+        ? v.source.tabs.slice(0, 50).map(tab).filter(Boolean)
+        : [],
+    },
+  };
+}
+$("exportProject").onclick = () => {
+  if (!ready) return;
+  if (
+    !confirm(
+      "파일 경로와 미리보기 소스, 탐색 상태가 암호화되지 않은 JSON 파일에 담깁니다. 민감한 내용이 없는지 확인하고 신뢰하는 기기에만 전달하세요. 내보낼까요?",
+    )
+  )
+    return;
+  const view = saveView();
+  const blob = new Blob(
+    [
+      JSON.stringify({
+        format: "code-analyzer/1",
+        view,
+        files: files.map((p) => [p, src[p]?.join("\n") ?? null]),
+      }),
+    ],
+    { type: "application/json" },
+  );
+  if (blob.size > 100000000)
+    return alert("파일이 너무 큽니다. 하위 폴더를 선택하세요.");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = root + ".code-analyzer.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+$("importProject").onclick = () => $("bundle").click();
+$("bundle").onchange = async function () {
+  const f = this.files[0];
+  this.value = "";
+  if (!f) return;
+  try {
+    const error = () => {
+      throw Error("올바른 Code Analyzer 파일이 아닙니다.");
+    };
+    if (f.size > 100000000) error();
+    const doc = JSON.parse(await f.text());
+    if (
+      doc?.format !== "code-analyzer/1" ||
+      !Array.isArray(doc.files) ||
+      !doc.files.length ||
+      doc.files.length > 10000
+    )
+      error();
+    const seen = new Set(),
+      encoder = new TextEncoder();
+    let project;
+    const batch = doc.files.map((row) => {
+      if (!Array.isArray(row)) error();
+      const [p, s] = row;
+      if (
+        typeof p !== "string" ||
+        p.length > 4096 ||
+        seen.has(p) ||
+        /["<>&\\\x00-\x1f]/.test(p) ||
+        (s !== null && typeof s !== "string")
+      )
+        error();
+      const parts = p.split("/");
+      if (
+        parts.length < 2 ||
+        parts.length > 100 ||
+        parts.some(
+          (x) =>
+            !x ||
+            [".", "..", "constructor", "prototype", "__proto__"].includes(x),
+        )
+      )
+        error();
+      project ??= parts[0];
+      if (project !== parts[0]) error();
+      seen.add(p);
+      return {
+        webkitRelativePath: p,
+        size: s === null ? Infinity : encoder.encode(s).length,
+        text: async () => s,
+      };
+    });
+    for (const p of seen) {
+      let d = parent(p);
+      while (d) {
+        if (seen.has(d)) error();
+        d = parent(d);
+      }
+    }
+    if (
+      !confirm(
+        project +
+          " · " +
+          batch.length +
+          "개 파일을 가져오면 이 기기의 최근 프로젝트 저장본이 교체됩니다. 계속할까요?",
+      )
+    )
+      return;
+    await analyzeFiles(batch, doc.view);
+  } catch (e) {
+    alert(e.message);
+  }
+};

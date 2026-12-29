@@ -63,3 +63,17 @@ npm test
 
 [Spring PetClinic](https://github.com/spring-projects/spring-petclinic/tree/3be767b4d6ebde5e331302c546d31a3e6884737c), [Archify](https://github.com/kimchanj/archify), [Eclipse JDT](https://github.com/eclipse-jdt/eclipse.jdt.core), [Visual Explainer](https://github.com/kimchanj/visual-explainer)를 예제 및 분석 화면에 사용했습니다. 관련 고지는 notices에 있습니다.
 
+
+## 노트북에서 iPad로 이어 보기
+
+1. 노트북에서 **내보내기**를 누르고 .code-analyzer.json 파일을 저장합니다.
+2. AirDrop 또는 직접 선택한 파일 전송 방법으로 iPad의 파일 앱에 전달합니다.
+3. iPad에서 같은 웹사이트를 열고 **가져오기**로 파일을 선택합니다. 현재 기기의 최근 프로젝트 저장본이 교체됩니다.
+
+파일은 분석 가능한 텍스트 소스와 파일 경로, 선택 상태를 포함하는 평문입니다. 민감한 프로젝트의 전송과 보관에 주의하세요. 사이트 서버에는 보내지 않습니다. 원본 변경 후에는 폴더를 다시 열고 새 파일을 내보내세요.
+
+## 자동 배포
+
+main에 푸시하면 GitHub Actions가 Node.js 22에서 빌드하고 Chromium 테스트를 실행합니다. 통과한 커밋의 정적 파일과 version.txt만 deploy 브랜치에 게시합니다. 서버의 code-analyzer.timer가 30초 간격으로 변경을 확인하고 main과 일치하는 버전의 배포 링크를 교체합니다. Actions는 HTTPS로 배포 커밋과 index.html 일치 여부를 확인합니다.
+
+공개 저장소의 읽기 접근이 필요합니다. 실패 시 Actions 로그와 서버의 journalctl -u code-analyzer.service를 확인하세요. 재배포는 Actions의 Deploy Code Analyzer에서 main을 선택해 실행합니다. 이전 코드로 복구하려면 해당 변경을 되돌리는 커밋을 main에 푸시합니다.

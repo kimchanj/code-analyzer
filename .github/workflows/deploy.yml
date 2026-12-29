@@ -1,0 +1,65 @@
+name: Deploy Code Analyzer
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: code-analyzer-production
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run build
+      - run: npm test
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Publish static files
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build.cjs
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "Newer main detected, skipping."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "$GITHUB_SHA" > version.txt
+          export GIT_INDEX_FILE="$RUNNER_TEMP/site-index"
+          git read-tree --empty
+          git add -f index.html examples/petclinic/*.html notices version.txt
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/deploy >/dev/null; then
+            git fetch --depth=1 origin refs/heads/deploy
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "Publish $GITHUB_SHA")
+          git push origin "$commit:refs/heads/deploy"
+          for attempt in {1..30}; do
+            if [[ "$(curl -fsS --max-time 6 "https://code.proofbyzero.com/version.txt?v=$GITHUB_SHA" || true)" == "$GITHUB_SHA" ]]; then
+              curl -fsS --max-time 15 "https://code.proofbyzero.com/?v=$GITHUB_SHA" -o "$RUNNER_TEMP/live.html"
+              cmp index.html "$RUNNER_TEMP/live.html" && exit 0
+            fi
+            sleep 5
+          done
+          exit 1

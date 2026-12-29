@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.cjs",
-    "test": "node tests/definitions.cjs && node tests/references.cjs && node tests/colors.cjs"
+    "test": "node tests/definitions.cjs && node tests/references.cjs && node tests/colors.cjs && node tests/transfer.cjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"
