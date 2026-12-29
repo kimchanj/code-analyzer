@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Code Analyzer · PetClinic</title>
+  <style>
+    /* INLINE_CSS */
+  </style>
+  <header>
+    <strong class="brand">Code Analyzer</strong
+    ><input hidden type="file" webkitdirectory multiple id="picker" /><button
+      id="load"
+      title="로컬 폴더 열기"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M3 18V6Q3 4 5 4H10L12 7H19Q21 7 21 9V10 M3 19L6 11H22L19 19Z"
+        /></svg
+      ><span>폴더 열기</span>
+    </button>
+    <div class="switches">
+      <button id="left" aria-controls="tree">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M9 4V20"
+          /></svg
+        ><span>탐색기</span></button
+      ><button id="right" aria-controls="info">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4Z M15 4V20"
+          /></svg
+        ><span>분석</span>
+      </button>
+    </div>
+    <div class="identity">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M6 3V16M18 9V7M18 9Q18 14 13 14H6 M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M16 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"
+        /></svg
+      ><b id="project">PetClinic</b><small>3be767b</small>
+    </div>
+    <a class="push" href="examples/petclinic/workflows.html"
+      ><svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M3 4H9V10H3Z M15 14H21V20H15Z M6 10V17H15" /></svg
+      >업무 흐름</a
+    ><a href="examples/petclinic/dependencies.html"
+      >Archify
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 18L18 6M7 6H18V17" /></svg
+    ></a>
+  </header>
+  <main>
+    <aside>
+      <div>
+        <div class="cap">EXPLORER / PetClinic</div>
+        <div class="row bulk">
+          <button id="fold">모두 접기</button
+          ><button id="expand">모두 펼치기</button>
+        </div>
+        <input id="find" placeholder="파일 또는 폴더 찾기　 /" />
+      </div>
+      <div id="tree"></div>
+    </aside>
+    <section>
+      <nav id="crumb"></nav>
+      <div id="legend"></div>
+      <div id="stage"><div id="map"></div></div>
+      <div class="tools">
+        <div>
+          <button id="structure">폴더 구조</button
+          ><button id="deps">의존 관계</button>
+        </div>
+        <div>
+          <button id="minus">−</button><button id="fit">100%</button
+          ><button id="plus">＋</button><button id="full">⛶</button>
+        </div>
+      </div>
+    </section>
+    <article id="info"></article>
+    <div
+      role="separator"
+      aria-label="폴더 트리 너비"
+      aria-orientation="vertical"
+      tabindex="0"
+      class="split"
+      id="barL"
+    ></div>
+    <div
+      role="separator"
+      aria-label="분석 패널 너비"
+      aria-orientation="vertical"
+      tabindex="0"
+      class="split"
+      id="barR"
+    ></div>
+  </main>
+  <footer>
+    ●　Spring PetClinic　
+    <span>Archify + Eclipse JDT　·　운영 Java 30개　·　호출 248곳</span
+    ><span class="push">드래그 이동　·　휠 확대·축소　·　F 집중 보기</span>
+  </footer>
+  <dialog id="chooseDef">
+    <form method="dialog"><button>닫기 ×</button> 정의 후보 선택</form>
+    <div></div>
+  </dialog>
+  <dialog id="modal">
+    <div class="row">
+      <b id="filename"></b
+      ><a class="push" id="github" target="_blank">GitHub ↗</a
+      ><button id="pin">우측 고정</button
+      ><button onclick="this.closest('dialog').close()">닫기 ×</button>
+    </div>
+    <pre id="code"></pre>
+  </dialog>
+  <script>
+    /* INLINE_JS */
+  </script>
+</html>

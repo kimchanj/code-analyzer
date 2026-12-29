@@ -1,0 +1,12 @@
+{
+  "name": "code-analyzer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node tests/definitions.cjs && node tests/references.cjs && node tests/colors.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
