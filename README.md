@@ -77,3 +77,9 @@ npm test
 main에 푸시하면 GitHub Actions가 Node.js 22에서 빌드하고 Chromium 테스트를 실행합니다. 통과한 커밋의 정적 파일과 version.txt만 deploy 브랜치에 게시합니다. 서버의 code-analyzer.timer가 30초 간격으로 변경을 확인하고 main과 일치하는 버전의 배포 링크를 교체합니다. Actions는 HTTPS로 배포 커밋과 index.html 일치 여부를 확인합니다.
 
 공개 저장소의 읽기 접근이 필요합니다. 실패 시 Actions 로그와 서버의 journalctl -u code-analyzer.service를 확인하세요. 재배포는 Actions의 Deploy Code Analyzer에서 main을 선택해 실행합니다. 이전 코드로 복구하려면 해당 변경을 되돌리는 커밋을 main에 푸시합니다.
+
+## iPad 조작
+
+- 중앙 지도를 한 손가락으로 끌어 이동하고 두 손가락을 벌리거나 오므려 확대·축소합니다. 배율 버튼을 누르면 기본 보기로 돌아갑니다.
+- 세로 화면에서는 탐색기와 분석 패널을 번갈아 열 수 있습니다. 가로 화면에서는 양쪽을 함께 열고 경계선을 끌어 너비를 조절할 수 있습니다.
+- 노드와 참조선은 가볍게 탭하세요. 소스와 파일 목록은 각 영역에서 따로 스크롤합니다.

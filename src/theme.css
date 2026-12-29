@@ -177,7 +177,11 @@ nav button {
   inset: 46px 0 54px;
   overflow: auto;
   cursor: grab;
-  touch-action: pan-x pan-y;
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 #map {
   position: relative;
@@ -998,4 +1002,124 @@ header button {
   border: 1px solid #354353;
   color: #a7d9f7;
   padding: 0 8px;
+}
+
+@media (min-width: 700px) and (max-width: 950px) {
+  body main,
+  body.hideL main,
+  body.hideR main,
+  body.hideL.hideR main {
+    display: grid;
+    grid-template-columns: var(--l) minmax(0, 1fr) var(--r);
+  }
+  body.hideL main {
+    --l: 0px !important;
+  }
+  body.hideR main {
+    --r: 0px !important;
+  }
+  aside,
+  article {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-width: none;
+  }
+  aside {
+    grid-column: 1;
+  }
+  section {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  article {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (pointer: coarse) {
+  header button,
+  header .switches button,
+  nav button,
+  .bulk button,
+  .tools button,
+  #tree button,
+  .refnav button,
+  #dock button,
+  summary {
+    min-height: 38px;
+    touch-action: manipulation;
+  }
+  #tree button {
+    height: 39px;
+  }
+  .split:before {
+    height: 60px;
+  }
+  .split {
+    transform: scaleX(1.8);
+  }
+  .tools {
+    bottom: 5px;
+    gap: 4px;
+  }
+  .tools div {
+    display: flex;
+    padding: 2px;
+  }
+  .tools button {
+    padding: 4px 7px;
+    white-space: nowrap;
+    min-width: 32px;
+    text-align: center;
+  }
+  #stage {
+    bottom: 52px;
+  }
+  #find {
+    font-size: 16px;
+  }
+  aside,
+  article,
+  #dock pre,
+  .fileTabs {
+    overscroll-behavior: contain;
+  }
+  .refnav select {
+    font-size: 16px;
+  }
+  footer span.push {
+    display: none;
+  }
+  article {
+    padding-inline: 13px;
+  }
+  header {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  header button,
+  header a {
+    padding-inline: 7px;
+  }
+  #dock .refkey {
+    max-height: 88px;
+  }
+  #dock .tabs {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+}
+@media (pointer: coarse) and (max-width: 1150px) {
+  header a,
+  .identity small,
+  .brand {
+    display: none;
+  }
+  .identity {
+    flex: 1;
+  }
+  #project {
+    max-width: 100%;
+  }
 }

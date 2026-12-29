@@ -677,6 +677,7 @@ function draw() {
     $("map").append(jump);
   }
   markRefs(focusRefs);
+  stage.style.padding = "0";
   stage.style.padding =
     stage.clientHeight / 2 + "px " + stage.clientWidth / 2 + "px";
   stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
@@ -900,6 +901,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   let d = b.dataset;
   if (d.rel !== undefined) {
+    if (mobile()) body.classList.add("hideL");
     if (d.ref !== undefined) {
       jumpRef(rel[+d.rel]);
       return;
@@ -1227,9 +1229,10 @@ for (let [k, v] of [
     draw();
   };
 $("full").onclick = () => {
-  let h = !document.body.classList.contains("hideL");
+  let h =
+    !body.classList.contains("hideL") || !body.classList.contains("hideR");
   document.body.classList.toggle("hideL", h);
-  document.body.classList.toggle("hideR", h);
+  document.body.classList.toggle("hideR", mobile() || h);
   draw();
 };
 onkeydown = (e) => {
@@ -1273,17 +1276,85 @@ s.addEventListener(
   },
   { passive: false },
 );
-s.onpointerdown = (e) => {
-  if (e.target.closest("button,[data-edge]")) return;
-  s.setPointerCapture(e.pointerId);
-  let x = e.clientX + s.scrollLeft,
-    y = e.clientY + s.scrollTop;
-  s.onpointermove = (v) => {
-    s.scrollLeft = x - v.clientX;
-    s.scrollTop = y - v.clientY;
+// Only claim a tap after movement so node buttons remain accessible.
+const contacts = new Map();
+let gesture,
+  moved = false,
+  blockClick = false;
+function snapshot() {
+  const [a, b] = contacts.values();
+  if (!a) return null;
+  const rect = $("map").getBoundingClientRect();
+  return {
+    x: b ? (a.x + b.x) / 2 : a.x,
+    y: b ? (a.y + b.y) / 2 : a.y,
+    span: b ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 0,
+    left: rect.left,
+    top: rect.top,
+    scale: parseFloat($("map").style.zoom),
+    zoom: z,
   };
-};
-s.onlostpointercapture = () => (s.onpointermove = null);
+}
+s.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || contacts.size >= 2) return;
+  if (!contacts.size) {
+    moved = false;
+    blockClick = false;
+  }
+  contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (contacts.size === 2) moved = true;
+  gesture = snapshot();
+});
+s.addEventListener("pointermove", (e) => {
+  if (!contacts.has(e.pointerId)) return;
+  contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const [a, b] = contacts.values();
+  const x = b ? (a.x + b.x) / 2 : a.x,
+    y = b ? (a.y + b.y) / 2 : a.y;
+  if (!moved && Math.hypot(x - gesture.x, y - gesture.y) < 6) return;
+  moved = true;
+  if (!s.hasPointerCapture(e.pointerId)) s.setPointerCapture(e.pointerId);
+  const m = $("map");
+  if (b) {
+    z = Math.max(
+      0.45,
+      Math.min(
+        2.5,
+        (gesture.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / gesture.span,
+      ),
+    );
+    m.style.zoom = (gesture.scale * z) / gesture.zoom;
+    $("fit").textContent = Math.round(z * 100) + "%";
+  }
+  // Keep the same map point beneath the moving pinch midpoint.
+  const rect = m.getBoundingClientRect();
+  s.scrollLeft +=
+    rect.left + ((gesture.x - gesture.left) * z) / gesture.zoom - x;
+  s.scrollTop += rect.top + ((gesture.y - gesture.top) * z) / gesture.zoom - y;
+});
+function release(e) {
+  if (e.type === "lostpointercapture" && e.target !== s) return;
+  if (!contacts.delete(e.pointerId)) return;
+  blockClick = moved;
+  gesture = snapshot();
+  if (!contacts.size && moved) schedule();
+}
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+  s.addEventListener(event, release);
+s.addEventListener(
+  "click",
+  (e) => {
+    if (blockClick && e.detail) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },
+  true,
+);
+s.addEventListener("gesturestart", (e) => e.preventDefault(), {
+  passive: false,
+});
+window.addEventListener("blur", () => contacts.clear());
 let ready = false,
   key = "sample",
   timer,
@@ -1302,7 +1373,7 @@ new ResizeObserver(() => {
   let pos = position();
   draw();
   pan(pos);
-}).observe(s);
+}).observe(s.parentElement);
 go(home);
 
 $("load").onclick = () => $("picker").click();
@@ -1514,13 +1585,23 @@ function saveLayout() {
     localStorage.setItem(storageKey, JSON.stringify(prefs));
   } catch {}
 }
+function mapReserve() {
+  return innerWidth < 700
+    ? 18
+    : innerWidth <= 950
+      ? Math.round(innerWidth * 0.48)
+      : Math.min(480, Math.round(innerWidth * 0.44));
+}
 function applyWidths() {
-  let room = innerWidth - 300;
+  let room = innerWidth - mapReserve();
   let l = prefs.L || Math.min(320, Math.max(225, innerWidth * 0.19)),
     r = prefs.R || Math.min(460, Math.max(325, innerWidth * 0.27));
-  if (mobile()) {
-    l = Math.min(l, innerWidth - 18);
-    r = Math.min(r, innerWidth - 18);
+  if (innerWidth < 700) {
+    l = Math.min(l, room);
+    r = Math.min(r, room);
+  } else if (mobile()) {
+    l = Math.min(prefs.L || Math.round(innerWidth * 0.34), room);
+    r = Math.min(prefs.R || Math.round(innerWidth * 0.46), room);
   } else if (
     !body.classList.contains("hideL") &&
     !body.classList.contains("hideR") &&
@@ -1574,7 +1655,7 @@ for (let key of ["L", "R"]) {
     panelEl = left ? document.querySelector("aside") : $("info");
   function size(w) {
     let other = left ? $("info") : document.querySelector("aside"),
-      max = innerWidth - (mobile() ? 18 : other.offsetWidth + 300);
+      max = innerWidth - mapReserve() - (mobile() ? 0 : other.offsetWidth);
     prefs[key] = Math.min(max, Math.max(left ? 175 : 245, w));
     applyWidths();
   }
